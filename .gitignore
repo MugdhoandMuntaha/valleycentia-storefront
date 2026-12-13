@@ -54,6 +54,4 @@ scratch/
 *.sql
 backup_*.json
 
-# user uploads (prevent untracked dynamic uploads from cluttering repo)
-public/uploads/*
-!public/uploads/.gitkeep
+
