@@ -9,6 +9,7 @@ import {
 import type { UserOrder } from '@/lib/db/queries';
 import { formatMoney, resolvePaymentBanner } from './invoiceUtils';
 import { canCustomerCancelOrder } from '@/lib/cancellationUtils';
+import InvoiceBarcode from './InvoiceBarcode';
 
 export interface OrderInvoiceProps {
     order: UserOrder;
@@ -168,6 +169,32 @@ export default function OrderInvoice({ order, showPrintButton = true, onRequestP
                             {orderDate}
                         </div>
                     </div>
+                </div>
+
+                {/* Scannable Barcode Strip */}
+                <div
+                    style={{
+                        padding: '12px 28px',
+                        background: '#ffffff',
+                        borderBottom: '1px solid #f2f2ee',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: '14px',
+                    }}
+                >
+                    <InvoiceBarcode
+                        value={order.order_number}
+                        label="Order Invoice Barcode"
+                    />
+                    {order.tracking_number &&
+                        order.tracking_number.trim() !== order.order_number.trim() && (
+                            <InvoiceBarcode
+                                value={order.tracking_number}
+                                label="Courier Tracking Barcode"
+                            />
+                        )}
                 </div>
 
                 {/* 2. Payment Banner */}

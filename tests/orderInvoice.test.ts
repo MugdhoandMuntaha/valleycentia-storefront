@@ -175,4 +175,17 @@ describe('Order Detail Invoice Replacement & Verification', () => {
         assert.ok(queryContent.includes('cancelled_at'));
         assert.ok(queryContent.includes('cancellation_reason'));
     });
+
+    it('verifies OrderInvoice renders a Code 128 InvoiceBarcode for order_number', () => {
+        const invoiceContent = fs.readFileSync(orderInvoicePath, 'utf8');
+        const barcodeContent = fs.readFileSync(
+            path.join(process.cwd(), 'src/components/account/InvoiceBarcode.tsx'),
+            'utf8'
+        );
+
+        assert.ok(barcodeContent.includes('jsbarcode'));
+        assert.ok(barcodeContent.includes("format: 'CODE128'"));
+        assert.ok(invoiceContent.includes('InvoiceBarcode'));
+        assert.ok(invoiceContent.includes('value={order.order_number}'));
+    });
 });
