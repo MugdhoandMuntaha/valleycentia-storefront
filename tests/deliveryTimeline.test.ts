@@ -203,6 +203,24 @@ describe('Delivery Timeline & OMS Lifecycle Wiring', () => {
         const sequentialTimestamps = Object.fromEntries(sequential.steps.map((s) => [s.key, s.timestamp]));
         assert.equal(sequentialTimestamps.decision, '2026-11-24T10:15:00.000Z');
         assert.equal(sequentialTimestamps.processing, '2026-11-24T10:30:00.000Z');
+
+        // Partial Return: customer did NOT receive the order and did NOT pay the return charge
+        const partialReturn = buildDeliveryTimeline(
+            makeOrder({
+                status: 'partial_return',
+                created_at: '2026-11-24T10:00:00.000Z',
+                status_history: [
+                    { status: 'pending', created_at: '2026-11-24T10:00:00.000Z', note: null },
+                    { status: 'shipped', created_at: '2026-11-24T12:00:00.000Z', note: null },
+                    { status: 'partial_return', created_at: '2026-11-25T14:00:00.000Z', note: 'Customer did not receive parcel' },
+                ],
+            })
+        );
+        const partialSteps = Object.fromEntries(partialReturn.steps.map((s) => [s.key, s.state]));
+        assert.notEqual(partialSteps.delivered, 'completed');
+        assert.equal(partialReturn.exceptionBanner?.tone, 'warning');
+        assert.equal(partialReturn.exceptionBanner?.title, 'Partial Return — Undelivered');
+        assert.equal(partialReturn.exceptionBanner?.detail, 'Customer did not receive parcel');
     });
 
     it('wires backend queries, live API route, revalidate tags, /track, and OMS controls', () => {

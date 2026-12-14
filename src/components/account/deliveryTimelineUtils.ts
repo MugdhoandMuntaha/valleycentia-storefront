@@ -36,6 +36,7 @@ const PROGRESSIVE_ORDER = ['pending', 'confirmed', 'processing', 'shipped', 'in_
 const EARLY_PENDING_ALIASES = new Set(['pending', 'on_hold', 'scheduled', 'incomplete']);
 const POST_DELIVERY_OR_PARTIAL = new Set([
     'partial_delivered',
+    'partial_return',
     'return_requested',
     'returning',
     'returned',
@@ -268,6 +269,14 @@ export function buildDeliveryTimeline(order: UserOrder): DeliveryTimelineViewMod
             tone: 'info',
             title: 'Scheduled Delivery',
             detail: findHistoryEntry(history, ['scheduled'])?.note || 'Dispatch has been scheduled by our fulfillment team.',
+        };
+    } else if (rawStatus === 'partial_return') {
+        exceptionBanner = {
+            tone: 'warning',
+            title: 'Partial Return — Undelivered',
+            detail:
+                findHistoryEntry(history, ['partial_return'])?.note ||
+                'The order was not received and is being returned to ValleyCentia.',
         };
     } else if (POST_DELIVERY_OR_PARTIAL.has(rawStatus)) {
         exceptionBanner = {
