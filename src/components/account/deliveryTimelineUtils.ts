@@ -37,6 +37,7 @@ const EARLY_PENDING_ALIASES = new Set(['pending', 'on_hold', 'scheduled', 'incom
 const POST_DELIVERY_OR_PARTIAL = new Set([
     'partial_delivered',
     'partial_return',
+    'paid_return',
     'return_requested',
     'returning',
     'returned',
@@ -277,6 +278,14 @@ export function buildDeliveryTimeline(order: UserOrder): DeliveryTimelineViewMod
             detail:
                 findHistoryEntry(history, ['partial_return'])?.note ||
                 'The order was not received and is being returned to ValleyCentia.',
+        };
+    } else if (rawStatus === 'paid_return') {
+        exceptionBanner = {
+            tone: 'warning',
+            title: 'Paid Return — Returned',
+            detail:
+                findHistoryEntry(history, ['paid_return'])?.note ||
+                'The parcel was returned after payment of the return charge.',
         };
     } else if (POST_DELIVERY_OR_PARTIAL.has(rawStatus)) {
         exceptionBanner = {

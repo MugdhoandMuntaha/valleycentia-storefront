@@ -221,6 +221,24 @@ describe('Delivery Timeline & OMS Lifecycle Wiring', () => {
         assert.equal(partialReturn.exceptionBanner?.tone, 'warning');
         assert.equal(partialReturn.exceptionBanner?.title, 'Partial Return — Undelivered');
         assert.equal(partialReturn.exceptionBanner?.detail, 'Customer did not receive parcel');
+
+        // Paid Return: customer returned the order and paid the return charge
+        const paidReturn = buildDeliveryTimeline(
+            makeOrder({
+                status: 'paid_return',
+                created_at: '2026-11-24T10:00:00.000Z',
+                status_history: [
+                    { status: 'pending', created_at: '2026-11-24T10:00:00.000Z', note: null },
+                    { status: 'shipped', created_at: '2026-11-24T12:00:00.000Z', note: null },
+                    { status: 'paid_return', created_at: '2026-11-25T15:00:00.000Z', note: 'Returned with paid return fee' },
+                ],
+            })
+        );
+        const paidSteps = Object.fromEntries(paidReturn.steps.map((s) => [s.key, s.state]));
+        assert.notEqual(paidSteps.delivered, 'completed');
+        assert.equal(paidReturn.exceptionBanner?.tone, 'warning');
+        assert.equal(paidReturn.exceptionBanner?.title, 'Paid Return — Returned');
+        assert.equal(paidReturn.exceptionBanner?.detail, 'Returned with paid return fee');
     });
 
     it('wires backend queries, live API route, revalidate tags, /track, and OMS controls', () => {
