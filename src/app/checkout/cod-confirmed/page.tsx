@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 
 import { useAuth } from '@/lib/AuthContext';
+import PostOrderGuestAuthModal, { shouldShowPostOrderGuestModal } from '@/components/checkout/PostOrderGuestAuthModal';
 
 interface CODOrderData {
     orderNumber: string;
@@ -32,10 +33,11 @@ interface CODOrderData {
 }
 
 export default function CODConfirmedPage() {
-    const { user } = useAuth();
+    const { user, loading: authLoading } = useAuth();
     const [order, setOrder] = useState<CODOrderData | null>(null);
     const [downloading, setDownloading] = useState<'pdf' | 'png' | null>(null);
     const [copiedOrderNo, setCopiedOrderNo] = useState(false);
+    const [guestModalDismissed, setGuestModalDismissed] = useState(false);
     const invoiceRef = useRef<HTMLDivElement>(null);
 
     const handleCopyOrderNumber = async () => {
@@ -852,6 +854,17 @@ export default function CODConfirmedPage() {
                     </motion.aside>
                 </div>
             </div>
+
+            <PostOrderGuestAuthModal
+                isOpen={shouldShowPostOrderGuestModal({
+                    authLoading,
+                    isAuthenticated: Boolean(user),
+                    dismissed: guestModalDismissed,
+                    hasOrder: Boolean(order?.orderNumber),
+                })}
+                orderNumber={order?.orderNumber}
+                onClose={() => setGuestModalDismissed(true)}
+            />
 
             <style>{`
                 @keyframes spin { to { transform: rotate(360deg); } }

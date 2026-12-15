@@ -9,14 +9,18 @@ import { useCart } from '@/lib/CartContext';
 import { consumePostPaymentCleanup, clearCheckoutSession } from '@/lib/checkoutSession';
 import { getOrderByOrderNumber } from '@/lib/db/queries';
 import { invalidateRewardsCache } from '@/hooks/useRewards';
+import { useAuth } from '@/lib/AuthContext';
 import OrderRewardsBox from '@/components/account/OrderRewardsBox';
+import PostOrderGuestAuthModal, { shouldShowPostOrderGuestModal } from '@/components/checkout/PostOrderGuestAuthModal';
 
 function SuccessContent() {
     const params = useSearchParams();
     const orderNumber = params.get('order') || '';
+    const { user, loading: authLoading } = useAuth();
     const { clearCart, removeItemsFromCart, isCartReady } = useCart();
     const cleanedRef = useRef(false);
     const [eligibleAmount, setEligibleAmount] = useState<number>(0);
+    const [guestModalDismissed, setGuestModalDismissed] = useState(false);
 
     // Clear only purchased cart items (leaving Buy Now & unselected cart items intact)
     useEffect(() => {
@@ -122,6 +126,17 @@ function SuccessContent() {
                     </Link>
                 </div>
             </motion.div>
+
+            <PostOrderGuestAuthModal
+                isOpen={shouldShowPostOrderGuestModal({
+                    authLoading,
+                    isAuthenticated: Boolean(user),
+                    dismissed: guestModalDismissed,
+                    hasOrder: Boolean(orderNumber),
+                })}
+                orderNumber={orderNumber}
+                onClose={() => setGuestModalDismissed(true)}
+            />
         </div>
     );
 }

@@ -46,13 +46,6 @@ export async function POST(req: NextRequest) {
             sessionUserId = null;
         }
 
-        if (!sessionUserId) {
-            return NextResponse.json(
-                { error: 'Please sign in or create an account to place an order.' },
-                { status: 401 }
-            );
-        }
-
         // 3. Parse & Sanitize Input
         const rawBody = await req.json();
         const body = sanitizeNoSql(rawBody);
@@ -69,7 +62,7 @@ export async function POST(req: NextRequest) {
             checkoutMode === 'buy_now' || checkoutMode === 'selected' ? checkoutMode : 'cart';
 
         const result = await OrderService.initiateOnlinePayment({
-            userId: sessionUserId,
+            userId: sessionUserId || 'guest',
             email,
             items,
             address,
