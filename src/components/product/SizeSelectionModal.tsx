@@ -9,6 +9,7 @@ import type { SectionProduct } from '@/data/homeSections';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { useOverlayHistory } from '@/hooks/useOverlayHistory';
 import { getVariantPrimaryImage, formatSizeLabel, calculateVariantPricing, resolveDisplayImage, getVariantAltText, VARIANT_IMAGE_PLACEHOLDER } from '@/lib/variantUtils';
+import { isVariantOutOfStock } from '@/lib/stockUtils';
 import QuantitySelector from './QuantitySelector';
 
 export type ProductSize = NonNullable<SectionProduct['sizes']>[number];
@@ -77,9 +78,7 @@ export default function SizeSelectionModal({
     const maxStock = selectedSize
         ? (selectedSize.stockQuantity !== undefined ? selectedSize.stockQuantity : product.stockQuantity)
         : product.stockQuantity;
-    const isOutOfStock = selectedSize
-        ? (selectedSize.stockQuantity !== undefined && selectedSize.stockQuantity <= 0)
-        : product.inStock === false;
+    const isOutOfStock = isVariantOutOfStock(product, selectedSize);
     const resolvedMax = maxStock !== undefined ? Math.max(1, maxStock) : undefined;
     const altText = getVariantAltText(product.title, selectedSize);
 
@@ -361,7 +360,7 @@ export default function SizeSelectionModal({
                     <button
                         type="button"
                         disabled={isOutOfStock}
-                        onClick={onConfirm}
+                        onClick={() => { if (!isOutOfStock) onConfirm(); }}
                         style={{
                             width: '100%',
                             background: isOutOfStock ? '#e0e0e0' : '#f5c518',
@@ -391,7 +390,7 @@ export default function SizeSelectionModal({
                             e.currentTarget.style.boxShadow = 'none';
                         }}
                     >
-                        {isOutOfStock ? 'This size is out of stock' : 'Confirm to cart'}
+                        {isOutOfStock ? (selectedSize ? 'This size is out of stock' : 'OUT OF STOCK') : 'Confirm to cart'}
                     </button>
                 </div>
                 

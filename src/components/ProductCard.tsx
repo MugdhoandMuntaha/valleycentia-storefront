@@ -9,6 +9,7 @@ import type { SectionProduct } from '@/data/homeSections';
 import type { ProductCard as DbProductCard } from '@/lib/db/queries';
 import { useCart } from '@/lib/CartContext';
 import { normalizeSize } from '@/lib/cartUtils';
+import { isProductOutOfStock, isVariantOutOfStock } from '@/lib/stockUtils';
 import { getVariantPrimaryImage } from '@/lib/variantUtils';
 import { useWishlist } from '@/lib/WishlistContext';
 import SizeSelectionModal, { type ProductSize } from '@/components/product/SizeSelectionModal';
@@ -147,10 +148,12 @@ export default function ProductCard({
         ? Math.ceil(((item.originalPrice - item.price) / item.originalPrice) * 100)
         : 0);
 
+    const outOfStock = isProductOutOfStock(item);
+
     const handleAddToCartClick = (e: React.MouseEvent) => {
         e.preventDefault();
         e.stopPropagation();
-        if (item.inStock === false) return;
+        if (outOfStock) return;
 
         // Reset state for modal
         const defaultSize = item.sizes?.find(s => s.is_default && (s.stockQuantity === undefined || s.stockQuantity > 0))
@@ -165,6 +168,7 @@ export default function ProductCard({
     };
 
     const handleConfirmAddToCart = () => {
+        if (isVariantOutOfStock(item, selectedSize)) return;
         const finalPrice = selectedSize ? selectedSize.price : item.price;
         const hasValidDiscount = typeof item.discountPercent === 'number' && item.discountPercent > 0 && item.discountPercent < 100;
         const finalOriginalPrice = selectedSize
@@ -181,7 +185,7 @@ export default function ProductCard({
             price: finalPrice,
             originalPrice: finalOriginalPrice,
             size: normalizeSize(selectedSize?.label),
-            stockQuantity: selectedSize ? selectedSize.stockQuantity : item.stockQuantity,
+            stockQuantity: selectedSize ? (selectedSize.stockQuantity ?? 0) : (item.stockQuantity ?? 0),
         }, quantity);
 
         setIsAdded(true);
@@ -414,17 +418,17 @@ export default function ProductCard({
                             <button
                                 type="button"
                                 className="card-add-btn"
-                                disabled={item.inStock === false}
+                                disabled={outOfStock}
                                 onClick={handleAddToCartClick}
-                                aria-label={item.inStock === false ? 'Out of stock' : 'Add to cart'}
+                                aria-label={outOfStock ? 'Out of stock' : 'Add to cart'}
                                 style={{
                                     width: '100%',
                                     display: 'flex',
                                     alignItems: 'center',
                                     justifyContent: 'center',
                                     gap: '8px',
-                                    background: item.inStock === false ? '#e0e0e0' : (isAdded ? '#1a1a1a' : '#f5c518'),
-                                    color: item.inStock === false ? '#888' : (isAdded ? '#ffffff' : '#1a1a1a'),
+                                    background: outOfStock ? '#e0e0e0' : (isAdded ? '#1a1a1a' : '#f5c518'),
+                                    color: outOfStock ? '#888' : (isAdded ? '#ffffff' : '#1a1a1a'),
                                     border: 'none',
                                     borderRadius: '8px',
                                     padding: '11px 0',
@@ -432,12 +436,12 @@ export default function ProductCard({
                                     fontSize: '13px',
                                     fontWeight: 700,
                                     letterSpacing: '0.5px',
-                                    cursor: item.inStock === false ? 'not-allowed' : 'pointer',
+                                    cursor: outOfStock ? 'not-allowed' : 'pointer',
                                     transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
                                     textTransform: 'uppercase',
                                 }}
                                 onMouseEnter={(e) => {
-                                    if (item.inStock === false) return;
+                                    if (outOfStock) return;
                                     if (!isAdded) {
                                         e.currentTarget.style.background = '#e6b800';
                                         e.currentTarget.style.transform = 'translateY(-2px) scale(1.02)';
@@ -445,7 +449,7 @@ export default function ProductCard({
                                     }
                                 }}
                                 onMouseLeave={(e) => {
-                                    if (item.inStock === false) return;
+                                    if (outOfStock) return;
                                     if (!isAdded) {
                                         e.currentTarget.style.background = '#f5c518';
                                         e.currentTarget.style.transform = 'translateY(0) scale(1)';
@@ -453,7 +457,7 @@ export default function ProductCard({
                                     }
                                 }}
                             >
-                                {item.inStock === false ? (
+                                {outOfStock ? (
                                     <span className="card-btn-text">OUT OF STOCK</span>
                                 ) : isAdded ? (
                                     <>

@@ -11,6 +11,45 @@ export interface StockOrderOperationItem {
     productName?: string;
 }
 
+async function revalidateProductStockCaches(slugs: string[]): Promise<void> {
+    if (slugs.length === 0) return;
+    try {
+        const nextCache = await import('next/cache.js');
+        const revalidateTagFn = nextCache.revalidateTag as unknown as (tag: string, profile?: unknown) => void;
+        const revalidatePathFn = nextCache.revalidatePath as unknown as (path: string, type?: 'page' | 'layout') => void;
+
+        for (const tag of ['products', 'sections', 'homepage']) {
+            try {
+                revalidateTagFn(tag, { expire: 0 });
+            } catch {
+                try {
+                    revalidateTagFn(tag);
+                } catch {}
+            }
+        }
+        try {
+            revalidatePathFn('/');
+            revalidatePathFn('/shop');
+        } catch {}
+
+        for (const slug of slugs) {
+            if (!slug) continue;
+            try {
+                revalidateTagFn(`product:${slug}`, { expire: 0 });
+            } catch {
+                try {
+                    revalidateTagFn(`product:${slug}`);
+                } catch {}
+            }
+            try {
+                revalidatePathFn(`/product/${slug}`);
+            } catch {}
+        }
+    } catch {
+        // Ignore in standalone Node test runtimes where Next cache store is absent
+    }
+}
+
 /**
  * Atomically deducts stock for placed order items and rolls back partial decrements on failure.
  * Kept intentionally out of "use server" modules so clients cannot invoke it directly.
@@ -25,6 +64,7 @@ export async function updateStockForOrder(
         sizeId: mongoose.Types.ObjectId | string | null;
         quantity: number;
     }> = [];
+    const touchedSlugs = new Set<string>();
 
     try {
         for (const item of orderItems) {
@@ -53,6 +93,7 @@ export async function updateStockForOrder(
                 }
 
                 decremented.push({ productId, sizeId, quantity });
+                if (res.slug) touchedSlugs.add(res.slug);
 
                 const activeSizes = (res.sizes || []).filter((s) => s && s.isActive !== false);
                 const totalVariantStock = activeSizes.reduce(
@@ -98,6 +139,7 @@ export async function updateStockForOrder(
                 }
 
                 decremented.push({ productId, sizeId: null, quantity });
+                if (res.slug) touchedSlugs.add(res.slug);
 
                 if ((res.stockQuantity ?? 0) <= 0) {
                     await Product.updateOne(
@@ -121,6 +163,7 @@ export async function updateStockForOrder(
                 }
             }
         }
+        await revalidateProductStockCaches(Array.from(touchedSlugs));
     } catch (err) {
         // Roll back any partially decremented items
         for (const prev of decremented) {
@@ -166,6 +209,7 @@ export async function restoreStockForOrder(
 ): Promise<void> {
     await connectToDatabase();
     const reason = options?.reason || 'order_cancelled';
+    const touchedSlugs = new Set<string>();
 
     for (const item of orderItems) {
         const productId = item.productId;
@@ -186,6 +230,7 @@ export async function restoreStockForOrder(
             );
 
             if (updated) {
+                if (updated.slug) touchedSlugs.add(updated.slug);
                 const activeSizes = (updated.sizes || []).filter((s) => s && s.isActive !== false);
                 const totalVariantStock = activeSizes.reduce(
                     (sum, s) => sum + Math.max(0, Number(s.stockQuantity) || 0),
@@ -222,6 +267,7 @@ export async function restoreStockForOrder(
                 },
                 { new: true }
             );
+            if (updated?.slug) touchedSlugs.add(updated.slug);
 
             try {
                 await StockMovement.create({
@@ -238,4 +284,5 @@ export async function restoreStockForOrder(
             }
         }
     }
+    await revalidateProductStockCaches(Array.from(touchedSlugs));
 }

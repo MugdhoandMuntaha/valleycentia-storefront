@@ -148,6 +148,9 @@ export default function CartPage() {
 
     const selectedKeySet = new Set(selectedKeys);
     const selectedCartItems = items.filter(i => selectedKeySet.has(getCartItemKey(i.id, i.size)));
+    const hasOutOfStockSelected = selectedCartItems.some(
+        (i) => i.stockQuantity !== undefined && i.stockQuantity <= 0
+    );
     const selectedTotalItems = selectedCartItems.reduce((sum, i) => sum + i.quantity, 0);
     const selectedSubtotal = selectedCartItems.reduce((sum, i) => sum + i.price * i.quantity, 0);
 
@@ -478,6 +481,24 @@ export default function CartPage() {
                                                 Size: {item.size}
                                             </p>
                                         )}
+                                        {item.stockQuantity !== undefined && item.stockQuantity <= 0 && (
+                                            <span
+                                                style={{
+                                                    display: 'inline-block',
+                                                    marginTop: '6px',
+                                                    padding: '3px 8px',
+                                                    borderRadius: '6px',
+                                                    background: '#ffebee',
+                                                    color: '#d32f2f',
+                                                    fontSize: '11px',
+                                                    fontWeight: 700,
+                                                    letterSpacing: '0.4px',
+                                                    textTransform: 'uppercase',
+                                                }}
+                                            >
+                                                OUT OF STOCK
+                                            </span>
+                                        )}
                                     </div>
 
                                     {/* Item Total & Actions */}
@@ -535,8 +556,9 @@ export default function CartPage() {
                                                     {item.quantity}
                                                 </span>
                                                 {(() => {
+                                                    const isItemOutOfStock = item.stockQuantity !== undefined && item.stockQuantity <= 0;
                                                     const maxQty = item.stockQuantity !== undefined ? item.stockQuantity : null;
-                                                    const atMax = maxQty !== null && item.quantity >= maxQty;
+                                                    const atMax = isItemOutOfStock || (maxQty !== null && item.quantity >= maxQty);
                                                     return (
                                                         <button
                                                             disabled={atMax}
@@ -555,7 +577,7 @@ export default function CartPage() {
                                                     );
                                                 })()}
                                             </div>
-                                            {items.length > 1 && (
+                                            {items.length > 1 && !(item.stockQuantity !== undefined && item.stockQuantity <= 0) && (
                                                 <button
                                                     type="button"
                                                     onClick={() => proceedWithItems([item])}
@@ -824,43 +846,45 @@ export default function CartPage() {
                         <button
                             ref={checkoutBtnRef}
                             type="button"
-                            disabled={selectedCartItems.length === 0}
+                            disabled={selectedCartItems.length === 0 || hasOutOfStockSelected}
                             className="cart-checkout-btn"
                             style={{
                                 display: 'block',
                                 width: '100%',
                                 padding: '16px',
-                                background: selectedCartItems.length === 0 ? '#e0e0e0' : '#f5c518',
-                                color: selectedCartItems.length === 0 ? '#888' : '#1a1a1a',
+                                background: selectedCartItems.length === 0 || hasOutOfStockSelected ? '#e0e0e0' : '#f5c518',
+                                color: selectedCartItems.length === 0 || hasOutOfStockSelected ? '#888' : '#1a1a1a',
                                 border: 'none',
                                 borderRadius: '12px',
                                 fontSize: '15px',
                                 fontWeight: 700,
                                 letterSpacing: '0.5px',
-                                cursor: selectedCartItems.length === 0 ? 'not-allowed' : 'pointer',
+                                cursor: selectedCartItems.length === 0 || hasOutOfStockSelected ? 'not-allowed' : 'pointer',
                                 transition: 'all 0.2s ease',
                                 textTransform: 'uppercase',
                                 fontFamily: "'Inter', sans-serif",
                                 marginBottom: '12px',
                                 textAlign: 'center',
                             }}
-                            onClick={() => proceedWithItems(selectedCartItems)}
+                            onClick={() => { if (!hasOutOfStockSelected) proceedWithItems(selectedCartItems); }}
                             onMouseEnter={(e) => {
-                                if (selectedCartItems.length === 0) return;
+                                if (selectedCartItems.length === 0 || hasOutOfStockSelected) return;
                                 e.currentTarget.style.background = '#e6b800';
                                 e.currentTarget.style.transform = 'translateY(-1px)';
                             }}
                             onMouseLeave={(e) => {
-                                if (selectedCartItems.length === 0) return;
+                                if (selectedCartItems.length === 0 || hasOutOfStockSelected) return;
                                 e.currentTarget.style.background = '#f5c518';
                                 e.currentTarget.style.transform = 'translateY(0)';
                             }}
                         >
                             {selectedCartItems.length === 0
                                 ? 'Select Items to Checkout'
-                                : selectedCartItems.length < items.length
-                                    ? `Proceed to Checkout (${selectedTotalItems} Selected)`
-                                    : 'Proceed to Checkout'}
+                                : hasOutOfStockSelected
+                                    ? 'Remove Out of Stock Items to Checkout'
+                                    : selectedCartItems.length < items.length
+                                        ? `Proceed to Checkout (${selectedTotalItems} Selected)`
+                                        : 'Proceed to Checkout'}
                         </button>
 
                         {/* Trust Icons */}

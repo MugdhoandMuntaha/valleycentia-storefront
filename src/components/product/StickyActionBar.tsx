@@ -156,68 +156,60 @@ export default function StickyActionBar({
                                 BUY NOW
                             </button>
                         </>
-                    ) : !isProductInStock ? (
-                        /* Wishlist Button if product entirely out of stock */
-                        <button
-                            type="button"
-                            onClick={onToggleWishlist}
-                            aria-label={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
-                            className="pdp-sticky-btn-wishlist"
-                            style={{
-                                flex: 1,
-                                minWidth: 0,
-                                minHeight: '48px',
-                                padding: '10px 14px',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                gap: '8px',
-                                background: wishlisted ? '#fef2f2' : '#f5c518',
-                                color: wishlisted ? '#ef4444' : '#1a1a1a',
-                                border: wishlisted ? '2px solid #ef4444' : 'none',
-                                borderRadius: '12px',
-                                fontSize: '13px',
-                                fontWeight: 700,
-                                letterSpacing: '0.5px',
-                                cursor: 'pointer',
-                                transition: 'all 0.25s ease',
-                                textTransform: 'uppercase',
-                                fontFamily: "'Inter', sans-serif",
-                                boxShadow: '0 3px 10px rgba(0, 0, 0, 0.08)',
-                            }}
-                        >
-                            <Heart size={17} fill={wishlisted ? '#ef4444' : 'none'} color={wishlisted ? '#ef4444' : '#1a1a1a'} />
-                            <span>{wishlisted ? 'REMOVE FROM WISHLIST' : 'ADD TO WISHLIST'}</span>
-                        </button>
                     ) : (
-                        /* Size Out of Stock Button */
-                        <button
-                            type="button"
-                            disabled
-                            aria-label="Size out of stock"
-                            className="pdp-sticky-btn-disabled"
-                            style={{
-                                flex: 1,
-                                minWidth: 0,
-                                minHeight: '48px',
-                                padding: '10px 14px',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                background: '#e5e7eb',
-                                color: '#9ca3af',
-                                border: 'none',
-                                borderRadius: '12px',
-                                fontSize: '13px',
-                                fontWeight: 700,
-                                letterSpacing: '0.5px',
-                                cursor: 'not-allowed',
-                                textTransform: 'uppercase',
-                                fontFamily: "'Inter', sans-serif",
-                            }}
-                        >
-                            OUT OF STOCK (THIS SIZE)
-                        </button>
+                        <>
+                            {/* Disabled Out of Stock Button */}
+                            <button
+                                type="button"
+                                disabled
+                                aria-label={!isProductInStock ? 'Out of stock' : 'Size out of stock'}
+                                className="pdp-sticky-btn-disabled"
+                                style={{
+                                    flex: 1,
+                                    minWidth: 0,
+                                    minHeight: '48px',
+                                    padding: '10px 14px',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    background: '#e5e7eb',
+                                    color: '#6b7280',
+                                    border: 'none',
+                                    borderRadius: '12px',
+                                    fontSize: '13px',
+                                    fontWeight: 700,
+                                    letterSpacing: '0.5px',
+                                    cursor: 'not-allowed',
+                                    textTransform: 'uppercase',
+                                    fontFamily: "'Inter', sans-serif",
+                                }}
+                            >
+                                {!isProductInStock ? 'OUT OF STOCK' : 'OUT OF STOCK (THIS SIZE)'}
+                            </button>
+
+                            {!isProductInStock && onToggleWishlist && (
+                                <button
+                                    type="button"
+                                    onClick={onToggleWishlist}
+                                    aria-label={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+                                    className="pdp-sticky-btn-wishlist"
+                                    style={{
+                                        width: '48px',
+                                        height: '48px',
+                                        borderRadius: '12px',
+                                        border: wishlisted ? '2px solid #ef4444' : '1px solid #e0e0e0',
+                                        background: wishlisted ? '#fef2f2' : '#ffffff',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        cursor: 'pointer',
+                                        flexShrink: 0,
+                                    }}
+                                >
+                                    <Heart size={18} fill={wishlisted ? '#ef4444' : 'none'} color={wishlisted ? '#ef4444' : '#888'} />
+                                </button>
+                            )}
+                        </>
                     )}
                 </motion.div>
             )}

@@ -131,6 +131,11 @@ async function fetchProductBySlug(slug: string): Promise<ProductDetail | null> {
     }
 
     const canonicalSubtitle = getProductSubtitle(product as unknown as Record<string, unknown>);
+    const activeSizesForStock = (product.sizes || []).filter((s) => s && s.isActive !== false);
+    const effectiveStock = activeSizesForStock.length > 0
+        ? activeSizesForStock.reduce((sum, s) => sum + Math.max(0, Number(s.stockQuantity) || 0), 0)
+        : Math.max(0, Number(product.stockQuantity) || 0);
+    const effectiveInStock = Boolean(product.inStock) && effectiveStock > 0;
 
     return {
         id: String(product._id),
@@ -146,8 +151,8 @@ async function fetchProductBySlug(slug: string): Promise<ProductDetail | null> {
         discount_percent: product.discountPercent,
         rating_avg: product.ratingAvg,
         review_count: product.reviewCount,
-        in_stock: product.inStock && (product.stockQuantity !== undefined ? product.stockQuantity > 0 : true),
-        stock_quantity: product.stockQuantity,
+        in_stock: effectiveInStock,
+        stock_quantity: effectiveStock,
         concerns: product.concerns?.length ? product.concerns : null,
         tags: product.tags?.length ? product.tags : null,
         brand_name: brand ? (brand.name as string) : null,

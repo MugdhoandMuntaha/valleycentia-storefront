@@ -1490,53 +1490,57 @@ function ProductInfo({
                             BUY NOW
                         </button>
                     </>
-                ) : !product.inStock ? (
-                    /* Wishlist Button */
-                    <button
-                        onClick={() => toggleWishlist(product.id)}
-                        style={{
-                            width: '82%', padding: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
-                            background: wishlisted ? '#fef2f2' : '#f5c518',
-                            color: wishlisted ? '#ef4444' : '#1a1a1a',
-                            border: wishlisted ? '2px solid #ef4444' : 'none',
-                            borderRadius: '10px',
-                            fontSize: '12px', fontWeight: 700, letterSpacing: '0.5px', cursor: 'pointer',
-                            transition: 'all 0.3s ease', textTransform: 'uppercase',
-                            fontFamily: "'Inter', sans-serif",
-                        }}
-                        onMouseEnter={(e) => {
-                            if (!wishlisted) {
-                                e.currentTarget.style.background = '#e6b800';
-                                e.currentTarget.style.transform = 'translateY(-1px)';
-                            } else {
-                                e.currentTarget.style.background = '#ffebee';
-                            }
-                        }}
-                        onMouseLeave={(e) => {
-                            if (!wishlisted) {
-                                e.currentTarget.style.background = '#f5c518';
-                                e.currentTarget.style.transform = 'translateY(0)';
-                            } else {
-                                e.currentTarget.style.background = '#fef2f2';
-                            }
-                        }}
-                    >
-                        <Heart size={16} fill={wishlisted ? '#ef4444' : 'none'} color={wishlisted ? '#ef4444' : '#1a1a1a'} />
-                        {wishlisted ? 'REMOVE FROM WISHLIST' : 'ADD TO WISHLIST'}
-                    </button>
                 ) : (
-                    /* Size Out of Stock Button */
-                    <button
-                        disabled
-                        style={{
-                            width: '82%', padding: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            background: '#e0e0e0', color: '#888', border: 'none', borderRadius: '10px',
-                            fontSize: '12px', fontWeight: 700, letterSpacing: '0.5px', cursor: 'not-allowed',
-                            textTransform: 'uppercase', fontFamily: "'Inter', sans-serif",
-                        }}
-                    >
-                        OUT OF STOCK (THIS SIZE)
-                    </button>
+                    <>
+                        {/* Clear Disabled Out of Stock Button */}
+                        <button
+                            type="button"
+                            disabled
+                            aria-label={!product.inStock ? 'Out of stock' : 'Out of stock for selected size'}
+                            style={{
+                                width: !product.inStock ? 'calc(82% - 54px)' : '82%',
+                                padding: '12px',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                background: '#e0e0e0',
+                                color: '#6b7280',
+                                border: 'none',
+                                borderRadius: '10px',
+                                fontSize: '12px',
+                                fontWeight: 700,
+                                letterSpacing: '0.5px',
+                                cursor: 'not-allowed',
+                                textTransform: 'uppercase',
+                                fontFamily: "'Inter', sans-serif",
+                            }}
+                        >
+                            {!product.inStock ? 'OUT OF STOCK' : 'OUT OF STOCK (THIS SIZE)'}
+                        </button>
+
+                        {!product.inStock && (
+                            <button
+                                type="button"
+                                onClick={() => toggleWishlist(product.id)}
+                                aria-label={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+                                title={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+                                style={{
+                                    width: '44px',
+                                    height: '44px',
+                                    borderRadius: '10px',
+                                    border: wishlisted ? '2px solid #ef4444' : '2px solid #e0e0e0',
+                                    background: wishlisted ? '#fef2f2' : '#ffffff',
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    flexShrink: 0,
+                                }}
+                            >
+                                <Heart size={18} fill={wishlisted ? '#ef4444' : 'none'} color={wishlisted ? '#ef4444' : '#888'} />
+                            </button>
+                        )}
+                    </>
                 )}
             </div>
 
