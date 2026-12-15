@@ -118,21 +118,27 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
         setItems((prev) => {
             const existingIndex = prev.findIndex((i) => getCartItemKey(i.id, i.size) === key);
-            const maxStock = item.stockQuantity !== undefined ? item.stockQuantity : 10;
-            const limit = Math.max(1, Math.min(maxStock, 10));
+            const maxStock = item.stockQuantity !== undefined ? Math.max(1, item.stockQuantity) : null;
 
             if (existingIndex > -1) {
                 const updated = [...prev];
                 const existing = updated[existingIndex];
+                const nextQty = existing.quantity + quantity;
                 updated[existingIndex] = {
                     ...existing,
                     ...roundedItem,
-                    quantity: Math.max(1, Math.min(existing.quantity + quantity, limit)),
+                    quantity: maxStock !== null ? Math.max(1, Math.min(nextQty, maxStock)) : Math.max(1, nextQty),
                 };
                 return updated;
             }
 
-            return [...prev, { ...roundedItem, quantity: Math.max(1, Math.min(quantity, limit)) }];
+            return [
+                ...prev,
+                {
+                    ...roundedItem,
+                    quantity: maxStock !== null ? Math.max(1, Math.min(quantity, maxStock)) : Math.max(1, quantity),
+                },
+            ];
         });
 
         setCartBounce(true);
@@ -371,9 +377,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         setItems((prev) => {
             return prev.map((i) => {
                 if (getCartItemKey(i.id, i.size) === key) {
-                    const maxStock = i.stockQuantity !== undefined ? i.stockQuantity : 10;
-                    if (maxStock <= 0) return i;
-                    return { ...i, quantity: Math.max(1, Math.min(quantity, Math.min(maxStock, 10))) };
+                    if (i.stockQuantity !== undefined) {
+                        if (i.stockQuantity <= 0) return i;
+                        return { ...i, quantity: Math.max(1, Math.min(quantity, i.stockQuantity)) };
+                    }
+                    return { ...i, quantity: Math.max(1, quantity) };
                 }
                 return i;
             });

@@ -535,8 +535,8 @@ export default function CartPage() {
                                                     {item.quantity}
                                                 </span>
                                                 {(() => {
-                                                    const maxQty = Math.min(item.stockQuantity ?? 10, 10);
-                                                    const atMax = item.quantity >= maxQty;
+                                                    const maxQty = item.stockQuantity !== undefined ? item.stockQuantity : null;
+                                                    const atMax = maxQty !== null && item.quantity >= maxQty;
                                                     return (
                                                         <button
                                                             disabled={atMax}

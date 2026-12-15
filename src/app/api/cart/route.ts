@@ -4,20 +4,8 @@ import mongoose from 'mongoose';
 import connectToDatabase from '@/lib/mongodb';
 import CartItem from '@/lib/models/CartItem';
 import Product from '@/lib/models/Product';
-import SiteSetting from '@/lib/models/SiteSetting';
 import { normalizeSize } from '@/lib/cartUtils';
 import { validateCsrfOrigin } from '@/lib/csrf';
-
-async function getMaxCartQty(): Promise<number> {
-    try {
-        const setting = await SiteSetting.findOne({ key: 'max_cart_quantity' }).lean();
-        const rawVal = Number((setting?.value as { value?: unknown } | undefined)?.value);
-        if (Number.isFinite(rawVal) && rawVal >= 1) {
-            return Math.min(100, Math.floor(rawVal));
-        }
-    } catch {}
-    return 10;
-}
 
 interface ProductSizeDoc {
     _id: unknown;
@@ -69,12 +57,9 @@ export async function GET() {
 
         await connectToDatabase();
 
-        const [maxCartQty, dbItems] = await Promise.all([
-            getMaxCartQty(),
-            CartItem.find({ userId })
-                .populate('productId')
-                .lean() as unknown as Promise<DbCartItemDoc[]>,
-        ]);
+        const dbItems = (await CartItem.find({ userId })
+            .populate('productId')
+            .lean()) as unknown as DbCartItemDoc[];
 
         const items = dbItems.map((item) => {
             if (!item.productId) return null;
@@ -118,8 +103,8 @@ export async function GET() {
 
             const effectiveQty =
                 stockQuantity > 0
-                    ? Math.max(1, Math.min(item.quantity, Math.min(stockQuantity, maxCartQty)))
-                    : Math.max(1, Math.min(item.quantity, maxCartQty));
+                    ? Math.max(1, Math.min(item.quantity, stockQuantity))
+                    : Math.max(1, item.quantity);
 
             return {
                 id: String(prod._id),
@@ -168,8 +153,7 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ success: true, count: 0 });
         }
 
-        // Fetch active products and max cart limit
-        const maxCartQty = await getMaxCartQty();
+        // Fetch active products
         const productIds = clientItems
             .map((i) => i?.id)
             .filter((id): id is string => typeof id === 'string' && mongoose.Types.ObjectId.isValid(id));
@@ -219,8 +203,8 @@ export async function POST(req: NextRequest) {
             }
 
             const itemKey = `${String(prod._id)}_${sizeId ? String(sizeId) : 'none'}`;
-            const qty = Math.max(1, Number(item.quantity) || 1);
-            const maxAllowed = Math.min(availableStock, maxCartQty);
+            const qty = Math.max(1, Math.floor(Number(item.quantity) || 1));
+            const maxAllowed = availableStock;
 
             const existing = consolidated.get(itemKey);
             if (existing) {

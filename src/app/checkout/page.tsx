@@ -954,36 +954,42 @@ function CheckoutContent() {
                                             <span style={{ width: '32px', height: '28px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: 700, color: '#1a1a1a', background: '#fff' }}>
                                                 {item.quantity}
                                             </span>
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    if (checkoutMode === 'buy_now') {
-                                                        const maxAllowed = Math.min(item.stockQuantity ?? 10, 10);
-                                                        const nextQty = Math.min(item.quantity + 1, maxAllowed);
-                                                        const nextItems = checkoutItems.map((ci) =>
-                                                            getCartItemKey(ci.id, ci.size) === key
-                                                                ? { ...ci, quantity: nextQty }
-                                                                : ci
-                                                        );
-                                                        updateBuyNowSessionItems(nextItems, returnHref);
-                                                        setCheckoutSession((prev) => prev ? { ...prev, items: nextItems } : null);
-                                                    } else {
-                                                        updateQuantity(item.id, item.quantity + 1, item.size);
-                                                    }
-                                                }}
-                                                disabled={item.quantity >= Math.min(item.stockQuantity ?? 10, 10)}
-                                                style={{
-                                                    width: '28px', height: '28px', border: 'none', background: '#fafafa',
-                                                    cursor: item.quantity >= Math.min(item.stockQuantity ?? 10, 10) ? 'not-allowed' : 'pointer',
-                                                    opacity: item.quantity >= Math.min(item.stockQuantity ?? 10, 10) ? 0.45 : 1,
-                                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                                    transition: 'background 0.15s',
-                                                }}
-                                                onMouseEnter={(e) => e.currentTarget.style.background = '#f0f0f0'}
-                                                onMouseLeave={(e) => e.currentTarget.style.background = '#fafafa'}
-                                            >
-                                                <Plus size={12} color="#555" />
-                                            </button>
+                                            {(() => {
+                                                const maxAllowed = item.stockQuantity !== undefined ? item.stockQuantity : null;
+                                                const atMax = maxAllowed !== null && item.quantity >= maxAllowed;
+                                                return (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            if (atMax) return;
+                                                            if (checkoutMode === 'buy_now') {
+                                                                const nextQty = maxAllowed !== null ? Math.min(item.quantity + 1, maxAllowed) : item.quantity + 1;
+                                                                const nextItems = checkoutItems.map((ci) =>
+                                                                    getCartItemKey(ci.id, ci.size) === key
+                                                                        ? { ...ci, quantity: nextQty }
+                                                                        : ci
+                                                                );
+                                                                updateBuyNowSessionItems(nextItems, returnHref);
+                                                                setCheckoutSession((prev) => prev ? { ...prev, items: nextItems } : null);
+                                                            } else {
+                                                                updateQuantity(item.id, item.quantity + 1, item.size);
+                                                            }
+                                                        }}
+                                                        disabled={atMax}
+                                                        style={{
+                                                            width: '28px', height: '28px', border: 'none', background: '#fafafa',
+                                                            cursor: atMax ? 'not-allowed' : 'pointer',
+                                                            opacity: atMax ? 0.45 : 1,
+                                                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                                            transition: 'background 0.15s',
+                                                        }}
+                                                        onMouseEnter={(e) => { if (!atMax) e.currentTarget.style.background = '#f0f0f0'; }}
+                                                        onMouseLeave={(e) => e.currentTarget.style.background = '#fafafa'}
+                                                    >
+                                                        <Plus size={12} color="#555" />
+                                                    </button>
+                                                );
+                                            })()}
                                         </div>
                                     </div>
                                 </div>

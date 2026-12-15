@@ -132,7 +132,7 @@ describe('Individual Item Checkout Isolation & Cart Preservation', () => {
         assert.equal(afterFullCart.length, 0);
     });
 
-    it('sanitizeCheckoutItem normalizes "Default" size and clamps quantity', () => {
+    it('sanitizeCheckoutItem normalizes "Default" size and clamps only to available stock', () => {
         const sanitized = sanitizeCheckoutItem({
             id: 'prod_x',
             slug: 'prod-x',
@@ -147,6 +147,27 @@ describe('Individual Item Checkout Isolation & Cart Preservation', () => {
         assert.equal(sanitized.size, undefined);
         assert.equal(sanitized.price, 500);
         assert.equal(sanitized.quantity, 4);
+
+        const largeOrder = sanitizeCheckoutItem({
+            id: 'prod_y',
+            slug: 'prod-y',
+            name: 'Bulk Test',
+            image: '/y.jpg',
+            price: 500,
+            quantity: 25,
+            stockQuantity: 50,
+        });
+        assert.equal(largeOrder.quantity, 25, 'Does not cap order quantity at 10 when stock allows');
+
+        const unlimitedOrder = sanitizeCheckoutItem({
+            id: 'prod_z',
+            slug: 'prod-z',
+            name: 'Unconstrained Stock',
+            image: '/z.jpg',
+            price: 500,
+            quantity: 30,
+        });
+        assert.equal(unlimitedOrder.quantity, 30, 'Allows quantity > 10 when stockQuantity is omitted');
     });
 
     it('verifies Product page, Cart page, Checkout page, and Checkout Success page wiring', () => {

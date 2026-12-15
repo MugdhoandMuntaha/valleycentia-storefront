@@ -84,11 +84,23 @@ describe('Cart Duplication Fix & Refresh Idempotency Tests', () => {
         assert.equal(clientAfterReload.find(i => i.id === 'p2')?.quantity, 2);
     });
 
-    it('enforces maximum order limit of 10 during merge and add operations', () => {
+    it('allows unlimited item quantities up to available stock during merge (no cap of 10)', () => {
         const dbItems = [{ id: 'p1', size: undefined, quantity: 8, stockQuantity: 20 }];
         const guestItems = [{ id: 'p1', size: undefined, quantity: 5, stockQuantity: 20 }];
 
         const merged = mergeCartItems(dbItems, guestItems);
-        assert.equal(merged[0].quantity, 10, 'Capped at max limit 10 despite sum being 13');
+        assert.equal(merged[0].quantity, 13, 'Allows ordering past 10 when stock is available');
+
+        const overStock = mergeCartItems(
+            [{ id: 'p2', size: undefined, quantity: 15, stockQuantity: 20 }],
+            [{ id: 'p2', size: undefined, quantity: 10, stockQuantity: 20 }]
+        );
+        assert.equal(overStock[0].quantity, 20, 'Clamped only by available stock (20)');
+
+        const noStockLimit = mergeCartItems(
+            [{ id: 'p3', size: undefined, quantity: 15 }],
+            [{ id: 'p3', size: undefined, quantity: 10 }]
+        );
+        assert.equal(noStockLimit[0].quantity, 25, 'Allows unlimited combined quantity when stock is unconstrained');
     });
 });

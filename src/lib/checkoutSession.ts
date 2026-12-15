@@ -38,10 +38,11 @@ export interface PostPaymentCleanup {
 export function sanitizeCheckoutItem(
     raw: Partial<CheckoutSessionItem> & { id: string; slug: string; name: string; image: string; price: number }
 ): CheckoutSessionItem {
-    const maxStock = raw.stockQuantity !== undefined ? raw.stockQuantity : 10;
-    const limit = Math.max(1, Math.min(maxStock, 10));
-    const parsedQty = Number(raw.quantity) || 1;
-    const quantity = Math.max(1, Math.min(parsedQty, limit));
+    const parsedQty = Math.max(1, Math.floor(Number(raw.quantity) || 1));
+    const quantity =
+        raw.stockQuantity !== undefined
+            ? Math.max(1, Math.min(parsedQty, Math.max(1, raw.stockQuantity)))
+            : parsedQty;
 
     return {
         id: String(raw.id),

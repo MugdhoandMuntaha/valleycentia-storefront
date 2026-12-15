@@ -37,7 +37,7 @@ export function getCartItemKey(id: string, size?: string | null): string {
 
 /**
  * Intelligently merge database cart with local guest cart
- * - Shared items sum their quantities up to available stock and max limit (10)
+ * - Shared items sum their quantities up to available stock (no artificial limit)
  * - Unique items from both sides are preserved
  * - Normalizes size keys so that "Default" and undefined never create duplicate lines
  */
@@ -49,8 +49,11 @@ export function mergeCartItems<T extends BaseCartItem>(dbItems: T[], guestItems:
         const key = getCartItemKey(item.id, normSize);
         const existing = mergedMap.get(key);
         if (existing) {
-            const maxStock = existing.stockQuantity !== undefined ? existing.stockQuantity : 10;
-            existing.quantity = Math.max(1, Math.min(existing.quantity + item.quantity, Math.min(maxStock, 10)));
+            const combinedQty = existing.quantity + item.quantity;
+            existing.quantity =
+                existing.stockQuantity !== undefined
+                    ? (existing.stockQuantity <= 0 ? 1 : Math.max(1, Math.min(combinedQty, existing.stockQuantity)))
+                    : Math.max(1, combinedQty);
         } else {
             mergedMap.set(key, { ...item, size: normSize });
         }
@@ -65,10 +68,12 @@ export function mergeCartItems<T extends BaseCartItem>(dbItems: T[], guestItems:
             const maxStock =
                 existing.stockQuantity !== undefined
                     ? existing.stockQuantity
-                    : (guestItem.stockQuantity !== undefined ? guestItem.stockQuantity : 10);
+                    : guestItem.stockQuantity;
             const combinedQty = existing.quantity + guestItem.quantity;
             existing.quantity =
-                maxStock <= 0 ? 1 : Math.max(1, Math.min(combinedQty, Math.min(maxStock, 10)));
+                maxStock !== undefined
+                    ? (maxStock <= 0 ? 1 : Math.max(1, Math.min(combinedQty, maxStock)))
+                    : Math.max(1, combinedQty);
             if (!existing.price && guestItem.price) {
                 existing.price = guestItem.price;
             }
