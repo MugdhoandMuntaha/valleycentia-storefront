@@ -75,4 +75,33 @@ describe('Blurred Checkout Auth Modal Gate', () => {
             assert.ok(!src.includes("sessionUserId || 'guest'"));
         }
     });
+
+    it('renders Terms and Conditions & Privacy Policy agreement links on Sign Up, Sign In, and Checkout popup', () => {
+        const noticeSrc = fs.readFileSync(
+            path.join(process.cwd(), 'src/components/auth/AuthLegalNotice.tsx'),
+            'utf8'
+        );
+        const signUpSrc = fs.readFileSync(
+            path.join(process.cwd(), 'src/app/auth/sign-up/[[...sign-up]]/page.tsx'),
+            'utf8'
+        );
+        const signInSrc = fs.readFileSync(
+            path.join(process.cwd(), 'src/app/auth/sign-in/[[...sign-in]]/page.tsx'),
+            'utf8'
+        );
+        const modalSrc = fs.readFileSync(
+            path.join(process.cwd(), 'src/components/checkout/CheckoutAuthModal.tsx'),
+            'utf8'
+        );
+
+        assert.ok(noticeSrc.includes('By continuing you are agreeing to our'));
+        assert.ok(noticeSrc.includes('href="/terms"'));
+        assert.ok(noticeSrc.includes('Terms and Conditions'));
+        assert.ok(noticeSrc.includes('href="/privacy"'));
+        assert.ok(noticeSrc.includes('Privacy Policy'));
+
+        assert.ok(signUpSrc.includes('<AuthLegalNotice'));
+        assert.ok(signInSrc.includes('<AuthLegalNotice'));
+        assert.ok(modalSrc.includes('<AuthLegalNotice'));
+    });
 });

@@ -4,6 +4,7 @@ import { Suspense, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { SignIn, useUser } from '@clerk/nextjs';
 import { getSafeCallbackUrl } from '@/lib/auth-helpers';
+import AuthLegalNotice from '@/components/auth/AuthLegalNotice';
 
 function SignInContent() {
     const searchParams = useSearchParams();
@@ -82,9 +83,18 @@ export default function SignInPage() {
             background: '#f8f8f5',
             padding: '48px 24px',
         }}>
-            <Suspense fallback={null}>
-                <SignInContent />
-            </Suspense>
+            <div style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                width: '100%',
+                maxWidth: '440px',
+            }}>
+                <Suspense fallback={null}>
+                    <SignInContent />
+                </Suspense>
+                <AuthLegalNotice variant="page" />
+            </div>
         </div>
     );
 }

@@ -5,6 +5,7 @@ import { X } from 'lucide-react';
 import { SignIn } from '@clerk/nextjs';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { buildCheckoutAuthUrl, getCheckoutCallbackUrl } from '@/lib/checkoutAuthGate';
+import AuthLegalNotice from '@/components/auth/AuthLegalNotice';
 
 interface CheckoutAuthModalProps {
     isOpen: boolean;
@@ -84,44 +85,56 @@ export default function CheckoutAuthModal({
         >
             <div
                 style={{
-                    position: 'relative',
-                    width: 'fit-content',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: '10px',
                     maxWidth: '100%',
                     margin: 'auto',
                 }}
             >
-                <button
-                    type="button"
-                    onClick={onCancel}
-                    aria-label="Close sign in popup"
-                    title="Close"
+                <div
                     style={{
-                        position: 'absolute',
-                        top: 14,
-                        right: 14,
-                        zIndex: 10,
-                        width: 32,
-                        height: 32,
-                        borderRadius: '50%',
-                        background: '#f5f5f3',
-                        border: '1px solid #e5e5e0',
-                        color: '#1a1a1a',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        cursor: 'pointer',
+                        position: 'relative',
+                        width: 'fit-content',
+                        maxWidth: '100%',
                     }}
                 >
-                    <X size={16} />
-                </button>
+                    <button
+                        type="button"
+                        onClick={onCancel}
+                        aria-label="Close sign in popup"
+                        title="Close"
+                        style={{
+                            position: 'absolute',
+                            top: 14,
+                            right: 14,
+                            zIndex: 10,
+                            width: 32,
+                            height: 32,
+                            borderRadius: '50%',
+                            background: '#f5f5f3',
+                            border: '1px solid #e5e5e0',
+                            color: '#1a1a1a',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            cursor: 'pointer',
+                        }}
+                    >
+                        <X size={16} />
+                    </button>
 
-                <SignIn
-                    routing="hash"
-                    signUpUrl={buildCheckoutAuthUrl('sign-up', modeParam)}
-                    fallbackRedirectUrl={checkoutCallbackUrl}
-                    forceRedirectUrl={checkoutCallbackUrl}
-                    appearance={clerkAppearance}
-                />
+                    <SignIn
+                        routing="hash"
+                        signUpUrl={buildCheckoutAuthUrl('sign-up', modeParam)}
+                        fallbackRedirectUrl={checkoutCallbackUrl}
+                        forceRedirectUrl={checkoutCallbackUrl}
+                        appearance={clerkAppearance}
+                    />
+                </div>
+
+                <AuthLegalNotice variant="modal" />
             </div>
         </div>
     );
