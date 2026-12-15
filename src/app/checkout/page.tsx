@@ -25,6 +25,7 @@ import {
     dismissAllOverlaysForNavigation,
 } from '@/hooks/useOverlayHistory';
 import CheckoutLeaveModal from '@/components/checkout/CheckoutLeaveModal';
+import GuestCheckoutAuthReminder, { shouldShowGuestAuthReminder } from '@/components/checkout/GuestCheckoutAuthReminder';
 import { shouldGuardCheckoutExit, classifyCheckoutAnchorClick } from '@/lib/checkoutLeaveGuard';
 import { CheckoutPageSkeleton } from '@/components/Skeletons';
 import ClampedText from '@/components/common/ClampedText';
@@ -118,6 +119,7 @@ function CheckoutContent() {
     const returnHrefRef = useRef(returnHref);
     const pendingExitRef = useRef<{ type: 'href'; href: string; isExternal: boolean } | { type: 'back' } | null>(null);
     const [guestEmail, setGuestEmail] = useState('');
+    const [guestReminderDismissed, setGuestReminderDismissed] = useState(false);
     const [agreedToTerms, setAgreedToTerms] = useState(false);
     const [shakeTerms, setShakeTerms] = useState(false);
     const addressSectionRef = useRef<HTMLDivElement>(null);
@@ -440,6 +442,15 @@ function CheckoutContent() {
         }
     }, [router]);
 
+    const handleAuthReminderNavigate = useCallback((href: string) => {
+        allowLeaveRef.current = true;
+        navigatingAway.current = true;
+        shouldGuardRef.current = false;
+        hasGuardHistoryRef.current = false;
+        dismissAllOverlaysForNavigation();
+        router.push(href);
+    }, [router]);
+
     const loadAddresses = useCallback(async () => {
         if (!user) return;
         setAddrLoading(true);
@@ -734,6 +745,20 @@ function CheckoutContent() {
                     <h1 className="co-title" style={{color:'black'}}>Checkout</h1>
                 </div>
             </div>
+
+            {shouldShowGuestAuthReminder({
+                authLoading,
+                isAuthenticated: Boolean(user),
+                dismissed: guestReminderDismissed,
+            }) && (
+                <div className="co-guest-reminder-wrap">
+                    <GuestCheckoutAuthReminder
+                        modeParam={modeParam}
+                        onNavigateAuth={handleAuthReminderNavigate}
+                        onDismiss={() => setGuestReminderDismissed(true)}
+                    />
+                </div>
+            )}
 
             {/* ── Main Layout ── */}
             <div className="co-layout">
@@ -1372,6 +1397,12 @@ function CheckoutContent() {
                     margin: 0 auto;
                     padding: 0 24px;
                 }
+                .co-guest-reminder-wrap {
+                    max-width: 1140px;
+                    margin: 16px auto 0;
+                    padding: 0 24px;
+                    box-sizing: border-box;
+                }
                 .co-back-link {
                     display: inline-flex; align-items: center; gap: 6px;
                     color: #000000ff; font-size: 14px; font-weight: 600; text-decoration: none;
@@ -1689,6 +1720,9 @@ function CheckoutContent() {
 
                 /* ────── Tablet (≤1024px) ────── */
                 @media (max-width: 1024px) {
+                    .co-guest-reminder-wrap {
+                        padding: 0 20px;
+                    }
                     .co-layout {
                         grid-template-columns: 1fr 320px;
                         padding: 20px 20px 80px;
@@ -1700,6 +1734,7 @@ function CheckoutContent() {
                 @media (max-width: 768px) {
                     .co-header { padding: 18px 0; }
                     .co-header-inner { padding: 0 16px; }
+                    .co-guest-reminder-wrap { padding: 0 16px; margin-top: 12px; }
                     .co-title { font-size: 22px; }
                     .co-layout {
                         grid-template-columns: 1fr;
@@ -1724,6 +1759,7 @@ function CheckoutContent() {
                 /* ────── Small Mobile (≤480px) ────── */
                 @media (max-width: 480px) {
                     .co-header-inner { padding: 0 14px; }
+                    .co-guest-reminder-wrap { padding: 0 14px; }
                     .co-title { font-size: 20px; }
                     .co-layout { padding: 12px 12px 72px; gap: 12px; }
                     .co-card { padding: 16px 14px; border-radius: 12px; }
