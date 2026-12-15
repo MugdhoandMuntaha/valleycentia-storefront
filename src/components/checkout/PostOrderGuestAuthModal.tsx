@@ -1,10 +1,13 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, Gift, LogIn, Truck, UserPlus, X } from 'lucide-react';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import AuthLegalNotice from '@/components/auth/AuthLegalNotice';
+
+export const POST_ORDER_POPUP_DELAY_MS = 3000;
 
 export interface ShouldShowPostOrderGuestModalParams {
     authLoading: boolean;
@@ -40,59 +43,97 @@ export function buildPostOrderAuthUrl(type: 'sign-in' | 'sign-up', orderNumber?:
 interface PostOrderGuestAuthModalProps {
     isOpen: boolean;
     orderNumber?: string | null;
+    delayMs?: number;
     onClose: () => void;
 }
 
 export default function PostOrderGuestAuthModal({
     isOpen,
     orderNumber,
+    delayMs = POST_ORDER_POPUP_DELAY_MS,
     onClose,
 }: PostOrderGuestAuthModalProps) {
-    useBodyScrollLock(isOpen);
+    const [isVisible, setIsVisible] = useState(false);
+    const prefersReducedMotion = useReducedMotion();
 
-    if (!isOpen) return null;
+    useEffect(() => {
+        if (!isOpen) {
+            setIsVisible(false);
+            return;
+        }
+        const waitMs = Math.max(0, delayMs);
+        if (waitMs === 0) {
+            setIsVisible(true);
+            return;
+        }
+        const timer = window.setTimeout(() => setIsVisible(true), waitMs);
+        return () => window.clearTimeout(timer);
+    }, [isOpen, delayMs]);
+
+    useEffect(() => {
+        if (!isVisible) return;
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                onClose();
+            }
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [isVisible, onClose]);
+
+    useBodyScrollLock(isVisible);
 
     const signUpHref = buildPostOrderAuthUrl('sign-up', orderNumber);
     const signInHref = buildPostOrderAuthUrl('sign-in', orderNumber);
 
     return (
-        <div
-            className="no-print"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Sign up or log in to claim your reward and track your order"
-            onClick={onClose}
-            style={{
-                position: 'fixed',
-                inset: 0,
-                zIndex: 300,
-                background: 'rgba(15, 15, 18, 0.45)',
-                backdropFilter: 'blur(6px)',
-                WebkitBackdropFilter: 'blur(6px)',
-                overflowY: 'auto',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '24px 16px',
-                boxSizing: 'border-box',
-                fontFamily: "'Inter', sans-serif",
-            }}
-        >
-            <div
-                onClick={(e) => e.stopPropagation()}
-                style={{
-                    position: 'relative',
-                    width: '100%',
-                    maxWidth: '440px',
-                    background: '#ffffff',
-                    borderRadius: '20px',
-                    padding: '28px 24px 24px',
-                    border: '1px solid #eceae2',
-                    boxShadow: '0 24px 64px rgba(0, 0, 0, 0.22)',
-                    margin: 'auto',
-                    boxSizing: 'border-box',
-                }}
-            >
+        <AnimatePresence>
+            {isVisible && (
+                <motion.div
+                    className="no-print"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Sign up or log in to claim your reward and track your order"
+                    onClick={onClose}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: prefersReducedMotion ? 0.15 : 0.24, ease: 'easeOut' }}
+                    style={{
+                        position: 'fixed',
+                        inset: 0,
+                        zIndex: 300,
+                        background: 'rgba(15, 15, 18, 0.45)',
+                        backdropFilter: 'blur(6px)',
+                        WebkitBackdropFilter: 'blur(6px)',
+                        overflowY: 'auto',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        padding: '24px 16px',
+                        boxSizing: 'border-box',
+                        fontFamily: "'Inter', sans-serif",
+                    }}
+                >
+                    <motion.div
+                        onClick={(e) => e.stopPropagation()}
+                        initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.98 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.98 }}
+                        transition={{ duration: prefersReducedMotion ? 0.15 : 0.28, ease: [0.16, 1, 0.3, 1] }}
+                        style={{
+                            position: 'relative',
+                            width: '100%',
+                            maxWidth: '440px',
+                            background: '#ffffff',
+                            borderRadius: '20px',
+                            padding: '28px 24px 24px',
+                            border: '1px solid #eceae2',
+                            boxShadow: '0 24px 64px rgba(0, 0, 0, 0.22)',
+                            margin: 'auto',
+                            boxSizing: 'border-box',
+                        }}
+                    >
                 <button
                     type="button"
                     onClick={onClose}
@@ -281,8 +322,10 @@ export default function PostOrderGuestAuthModal({
                     </button>
                 </div>
 
-                <AuthLegalNotice variant="page" />
-            </div>
-        </div>
+                        <AuthLegalNotice variant="page" />
+                    </motion.div>
+                </motion.div>
+            )}
+        </AnimatePresence>
     );
 }

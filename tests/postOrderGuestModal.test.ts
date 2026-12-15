@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+    POST_ORDER_POPUP_DELAY_MS,
     shouldShowPostOrderGuestModal,
     buildPostOrderAuthUrl,
 } from '../src/components/checkout/PostOrderGuestAuthModal.tsx';
@@ -119,7 +120,7 @@ describe('Guest Checkout & Post-Order Reward / Track Popup', () => {
         assert.ok(modalSrc.includes('Log In'));
         assert.ok(modalSrc.includes('aria-label="Close popup"'));
         assert.ok(modalSrc.includes('<AuthLegalNotice'));
-        assert.ok(modalSrc.includes('useBodyScrollLock(isOpen)'));
+        assert.ok(modalSrc.includes('useBodyScrollLock(isVisible)'));
 
         assert.ok(codConfirmedSrc.includes('<PostOrderGuestAuthModal'));
         assert.ok(codConfirmedSrc.includes('shouldShowPostOrderGuestModal('));
@@ -127,5 +128,24 @@ describe('Guest Checkout & Post-Order Reward / Track Popup', () => {
 
         assert.ok(successSrc.includes('<PostOrderGuestAuthModal'));
         assert.ok(successSrc.includes('shouldShowPostOrderGuestModal('));
+    });
+
+    it('delays popup by 3 seconds and uses smooth minimal framer-motion animation', () => {
+        const modalSrc = fs.readFileSync(
+            path.join(process.cwd(), 'src/components/checkout/PostOrderGuestAuthModal.tsx'),
+            'utf8'
+        );
+
+        assert.equal(POST_ORDER_POPUP_DELAY_MS, 3000);
+        assert.ok(modalSrc.includes('POST_ORDER_POPUP_DELAY_MS'));
+        assert.ok(modalSrc.includes('window.setTimeout'));
+        assert.ok(modalSrc.includes('window.clearTimeout'));
+        assert.ok(modalSrc.includes('AnimatePresence'));
+        assert.ok(modalSrc.includes('motion.div'));
+        assert.ok(modalSrc.includes('useReducedMotion'));
+        assert.ok(modalSrc.includes('initial='));
+        assert.ok(modalSrc.includes('animate='));
+        assert.ok(modalSrc.includes('exit='));
+        assert.ok(modalSrc.includes('transition='));
     });
 });
