@@ -1,16 +1,15 @@
 'use client';
 
-import React, { useState } from 'react';
-import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
-import { SignIn, SignUp } from '@clerk/nextjs';
+import React from 'react';
+import { X } from 'lucide-react';
+import { SignIn } from '@clerk/nextjs';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { buildCheckoutAuthUrl, getCheckoutCallbackUrl } from '@/lib/checkoutAuthGate';
 
 interface CheckoutAuthModalProps {
     isOpen: boolean;
     modeParam: string | null;
-    returnHref: string;
+    onCancel: () => void;
 }
 
 const clerkAppearance = {
@@ -54,16 +53,13 @@ const clerkAppearance = {
 export default function CheckoutAuthModal({
     isOpen,
     modeParam,
-    returnHref,
+    onCancel,
 }: CheckoutAuthModalProps) {
-    const [authView, setAuthView] = useState<'sign-in' | 'sign-up'>('sign-in');
-
     useBodyScrollLock(isOpen);
 
     if (!isOpen) return null;
 
     const checkoutCallbackUrl = getCheckoutCallbackUrl(modeParam);
-    const backLabel = modeParam === 'buy_now' ? 'Back to Product' : 'Back to Cart';
 
     return (
         <div
@@ -88,111 +84,44 @@ export default function CheckoutAuthModal({
         >
             <div
                 style={{
-                    width: '100%',
-                    maxWidth: '420px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: '12px',
+                    position: 'relative',
+                    width: 'fit-content',
+                    maxWidth: '100%',
                     margin: 'auto',
                 }}
             >
-                {/* Compact Action Bar above Clerk Card */}
-                <div
+                <button
+                    type="button"
+                    onClick={onCancel}
+                    aria-label="Close sign in popup"
+                    title="Close"
                     style={{
-                        width: '100%',
-                        display: 'flex',
+                        position: 'absolute',
+                        top: 14,
+                        right: 14,
+                        zIndex: 10,
+                        width: 32,
+                        height: 32,
+                        borderRadius: '50%',
+                        background: '#f5f5f3',
+                        border: '1px solid #e5e5e0',
+                        color: '#1a1a1a',
+                        display: 'inline-flex',
                         alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: '10px',
-                        padding: '8px 10px',
-                        borderRadius: '14px',
-                        background: 'rgba(255, 255, 255, 0.94)',
-                        border: '1px solid rgba(255, 255, 255, 0.85)',
-                        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.14)',
-                        boxSizing: 'border-box',
+                        justifyContent: 'center',
+                        cursor: 'pointer',
                     }}
                 >
-                    <Link
-                        href={returnHref || '/cart'}
-                        style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '5px',
-                            color: '#1a1a1a',
-                            fontSize: '12.5px',
-                            fontWeight: 700,
-                            textDecoration: 'none',
-                            padding: '6px 8px',
-                            borderRadius: '8px',
-                        }}
-                    >
-                        <ArrowLeft size={14} />
-                        <span>{backLabel}</span>
-                    </Link>
+                    <X size={16} />
+                </button>
 
-                    <div
-                        style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            background: '#f2f2ef',
-                            borderRadius: '10px',
-                            padding: '3px',
-                            gap: '2px',
-                        }}
-                    >
-                        <button
-                            type="button"
-                            onClick={() => setAuthView('sign-in')}
-                            style={{
-                                padding: '6px 12px',
-                                borderRadius: '8px',
-                                border: 'none',
-                                cursor: 'pointer',
-                                fontSize: '12px',
-                                fontWeight: 700,
-                                background: authView === 'sign-in' ? '#1a1a1a' : 'transparent',
-                                color: authView === 'sign-in' ? '#ffffff' : '#555555',
-                            }}
-                        >
-                            Sign In
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setAuthView('sign-up')}
-                            style={{
-                                padding: '6px 12px',
-                                borderRadius: '8px',
-                                border: 'none',
-                                cursor: 'pointer',
-                                fontSize: '12px',
-                                fontWeight: 700,
-                                background: authView === 'sign-up' ? '#1a1a1a' : 'transparent',
-                                color: authView === 'sign-up' ? '#ffffff' : '#555555',
-                            }}
-                        >
-                            Sign Up
-                        </button>
-                    </div>
-                </div>
-
-                {authView === 'sign-in' ? (
-                    <SignIn
-                        routing="hash"
-                        signUpUrl={buildCheckoutAuthUrl('sign-up', modeParam)}
-                        fallbackRedirectUrl={checkoutCallbackUrl}
-                        forceRedirectUrl={checkoutCallbackUrl}
-                        appearance={clerkAppearance}
-                    />
-                ) : (
-                    <SignUp
-                        routing="hash"
-                        signInUrl={buildCheckoutAuthUrl('sign-in', modeParam)}
-                        fallbackRedirectUrl={checkoutCallbackUrl}
-                        forceRedirectUrl={checkoutCallbackUrl}
-                        appearance={clerkAppearance}
-                    />
-                )}
+                <SignIn
+                    routing="hash"
+                    signUpUrl={buildCheckoutAuthUrl('sign-up', modeParam)}
+                    fallbackRedirectUrl={checkoutCallbackUrl}
+                    forceRedirectUrl={checkoutCallbackUrl}
+                    appearance={clerkAppearance}
+                />
             </div>
         </div>
     );

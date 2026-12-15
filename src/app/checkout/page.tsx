@@ -442,6 +442,15 @@ function CheckoutContent() {
         }
     }, [router]);
 
+    const handleCancelAuthModal = useCallback(() => {
+        allowLeaveRef.current = true;
+        navigatingAway.current = true;
+        shouldGuardRef.current = false;
+        hasGuardHistoryRef.current = false;
+        dismissAllOverlaysForNavigation();
+        router.replace(returnHrefRef.current || '/cart');
+    }, [router]);
+
     const loadAddresses = useCallback(async () => {
         if (!user) return;
         setAddrLoading(true);
@@ -1340,7 +1349,7 @@ function CheckoutContent() {
             <CheckoutAuthModal
                 isOpen={isAuthModalOpen}
                 modeParam={modeParam}
-                returnHref={returnHref}
+                onCancel={handleCancelAuthModal}
             />
 
             {/* Unconfirmed Order Leave Confirmation Modal */}

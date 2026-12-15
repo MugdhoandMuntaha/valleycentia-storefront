@@ -26,19 +26,20 @@ describe('Blurred Checkout Auth Modal Gate', () => {
         assert.equal(buildCheckoutAuthUrl('sign-up', 'buy_now'), '/auth/sign-up?callbackUrl=%2Fcheckout%3Fmode%3Dbuy_now');
     });
 
-    it('renders CheckoutAuthModal with Clerk SignIn/SignUp (hash routing), backdrop blur, scroll lock, and view toggle', () => {
+    it('renders CheckoutAuthModal with Clerk SignIn (hash routing), backdrop blur, scroll lock, and close cross button', () => {
         const modalSrc = fs.readFileSync(
             path.join(process.cwd(), 'src/components/checkout/CheckoutAuthModal.tsx'),
             'utf8'
         );
 
         assert.ok(modalSrc.includes('<SignIn'));
-        assert.ok(modalSrc.includes('<SignUp'));
         assert.ok(modalSrc.includes('routing="hash"'));
         assert.ok(modalSrc.includes('useBodyScrollLock(isOpen)'));
         assert.ok(modalSrc.includes("backdropFilter: 'blur(8px)'"));
-        assert.ok(modalSrc.includes("setAuthView('sign-in')"));
-        assert.ok(modalSrc.includes("setAuthView('sign-up')"));
+        assert.ok(modalSrc.includes('aria-label="Close sign in popup"'));
+        assert.ok(modalSrc.includes('onCancel'));
+        assert.ok(!modalSrc.includes('setAuthView'));
+        assert.ok(!modalSrc.includes('Back to Cart'));
     });
 
     it('blurs background checkout UI behind CheckoutAuthModal and blocks unauthenticated handlePay', () => {
