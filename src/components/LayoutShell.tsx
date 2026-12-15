@@ -8,6 +8,7 @@ import { ToastProvider } from '@/lib/ToastContext';
 import { CartProvider } from '@/lib/CartContext';
 import { AuthProvider } from '@/lib/AuthContext';
 import { WishlistProvider } from '@/lib/WishlistContext';
+import MicrosoftClarity from '@/components/analytics/MicrosoftClarity';
 
 export function LayoutShell({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
@@ -25,6 +26,7 @@ export function LayoutShell({ children }: { children: React.ReactNode }) {
 
     return (
         <AuthProvider>
+            <MicrosoftClarity />
             <ToastProvider>
                 <CartProvider>
                     <WishlistProvider>

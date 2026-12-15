@@ -5,6 +5,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { useToast } from '@/lib/ToastContext';
 import { getCartItemKey, mergeCartItems, normalizeSize } from '@/lib/cartUtils';
 import { computeRemainingCartItems } from '@/lib/checkoutSession';
+import { trackClarityEvent } from '@/lib/clarity';
 
 export { getCartItemKey, normalizeSize, mergeCartItems };
 
@@ -141,6 +142,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             ];
         });
 
+        trackClarityEvent('add_to_cart');
         setCartBounce(true);
         setTimeout(() => setCartBounce(false), 700);
         showToast(`${item.name.length > 30 ? item.name.substring(0, 30) + '…' : item.name} added to cart`, 'cart');
