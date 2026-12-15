@@ -4,54 +4,60 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
     requiresCheckoutAuth,
+    getCheckoutCallbackUrl,
     buildCheckoutAuthUrl,
 } from '../src/lib/checkoutAuthGate.ts';
 
-describe('Mandatory Checkout Authentication Gate', () => {
-    it('requires sign-in only when auth finished loading and shopper is unauthenticated', () => {
+describe('Blurred Checkout Auth Modal Gate', () => {
+    it('requires checkout auth modal only when auth finished loading and shopper is unauthenticated', () => {
         assert.equal(requiresCheckoutAuth({ authLoading: false, isAuthenticated: false }), true);
         assert.equal(requiresCheckoutAuth({ authLoading: true, isAuthenticated: false }), false);
         assert.equal(requiresCheckoutAuth({ authLoading: false, isAuthenticated: true }), false);
         assert.equal(requiresCheckoutAuth({ authLoading: true, isAuthenticated: true }), false);
     });
 
-    it('builds Clerk sign-in and sign-up URLs returning directly to active checkout mode', () => {
+    it('preserves canonical checkout callback URL across buy_now, selected, and default modes', () => {
+        assert.equal(getCheckoutCallbackUrl(null), '/checkout');
+        assert.equal(getCheckoutCallbackUrl('buy_now'), '/checkout?mode=buy_now');
+        assert.equal(getCheckoutCallbackUrl('selected'), '/checkout?mode=selected');
+        assert.equal(getCheckoutCallbackUrl('invalid_mode'), '/checkout');
+
         assert.equal(buildCheckoutAuthUrl('sign-in', null), '/auth/sign-in?callbackUrl=%2Fcheckout');
-        assert.equal(buildCheckoutAuthUrl('sign-up', null), '/auth/sign-up?callbackUrl=%2Fcheckout');
-        assert.equal(
-            buildCheckoutAuthUrl('sign-in', 'buy_now'),
-            '/auth/sign-in?callbackUrl=%2Fcheckout%3Fmode%3Dbuy_now'
-        );
-        assert.equal(
-            buildCheckoutAuthUrl('sign-up', 'selected'),
-            '/auth/sign-up?callbackUrl=%2Fcheckout%3Fmode%3Dselected'
-        );
-        assert.equal(buildCheckoutAuthUrl('sign-in', 'invalid_mode'), '/auth/sign-in?callbackUrl=%2Fcheckout');
+        assert.equal(buildCheckoutAuthUrl('sign-up', 'buy_now'), '/auth/sign-up?callbackUrl=%2Fcheckout%3Fmode%3Dbuy_now');
     });
 
-    it('redirects unauthenticated /checkout requests server-side in proxy middleware while keeping outcome pages accessible', () => {
-        const proxySrc = fs.readFileSync(path.join(process.cwd(), 'src/proxy.ts'), 'utf8');
+    it('renders CheckoutAuthModal with Clerk SignIn/SignUp (hash routing), backdrop blur, scroll lock, and view toggle', () => {
+        const modalSrc = fs.readFileSync(
+            path.join(process.cwd(), 'src/components/checkout/CheckoutAuthModal.tsx'),
+            'utf8'
+        );
 
-        assert.ok(proxySrc.includes("req.nextUrl.pathname === '/checkout'"));
-        assert.ok(proxySrc.includes("new URL('/auth/sign-in', req.url)"));
-        assert.ok(proxySrc.includes("signInUrl.searchParams.set('callbackUrl', callbackPath)"));
-        assert.ok(proxySrc.includes('NextResponse.redirect(signInUrl)'));
+        assert.ok(modalSrc.includes('<SignIn'));
+        assert.ok(modalSrc.includes('<SignUp'));
+        assert.ok(modalSrc.includes('routing="hash"'));
+        assert.ok(modalSrc.includes('useBodyScrollLock(isOpen)'));
+        assert.ok(modalSrc.includes("backdropFilter: 'blur(8px)'"));
+        assert.ok(modalSrc.includes("setAuthView('sign-in')"));
+        assert.ok(modalSrc.includes("setAuthView('sign-up')"));
     });
 
-    it('gates CheckoutPage client-side and in handlePay with zero guest order bypass', () => {
+    it('blurs background checkout UI behind CheckoutAuthModal and blocks unauthenticated handlePay', () => {
         const checkoutSrc = fs.readFileSync(
             path.join(process.cwd(), 'src/app/checkout/page.tsx'),
             'utf8'
         );
 
-        assert.ok(checkoutSrc.includes('requiresCheckoutAuth'));
-        assert.ok(checkoutSrc.includes("buildCheckoutAuthUrl('sign-in', modeParam)"));
-        assert.ok(checkoutSrc.includes('if (authLoading || !user || !isHydrated || !sessionHydrated)'));
+        assert.ok(checkoutSrc.includes('const isAuthModalOpen = requiresCheckoutAuth('));
+        assert.ok(checkoutSrc.includes('co-blur-shell--active'));
+        assert.ok(checkoutSrc.includes('filter: blur(6px)'));
+        assert.ok(checkoutSrc.includes('pointer-events: none'));
+        assert.ok(checkoutSrc.includes('<CheckoutAuthModal'));
         assert.ok(checkoutSrc.includes('const handlePay = async () => {\r\n        if (!user) {') || checkoutSrc.includes('const handlePay = async () => {\n        if (!user) {'));
-        assert.ok(!checkoutSrc.includes('GuestCheckoutAuthReminder'));
+        assert.ok(!checkoutSrc.includes('if (authLoading || !user || !isHydrated || !sessionHydrated)'));
     });
 
-    it('rejects unauthenticated requests with 401 on COD and online payment initiation APIs', () => {
+    it('lets /checkout render in proxy middleware while COD and online payment APIs strictly enforce HTTP 401 for guests', () => {
+        const proxySrc = fs.readFileSync(path.join(process.cwd(), 'src/proxy.ts'), 'utf8');
         const codSrc = fs.readFileSync(
             path.join(process.cwd(), 'src/app/api/payment/cod/route.ts'),
             'utf8'
@@ -61,6 +67,7 @@ describe('Mandatory Checkout Authentication Gate', () => {
             'utf8'
         );
 
+        assert.ok(!proxySrc.includes("req.nextUrl.pathname === '/checkout'"));
         for (const src of [codSrc, initSrc]) {
             assert.ok(src.includes('if (!sessionUserId)'));
             assert.ok(src.includes('status: 401'));

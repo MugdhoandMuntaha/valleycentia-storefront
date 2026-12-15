@@ -25,7 +25,8 @@ import {
     dismissAllOverlaysForNavigation,
 } from '@/hooks/useOverlayHistory';
 import CheckoutLeaveModal from '@/components/checkout/CheckoutLeaveModal';
-import { requiresCheckoutAuth, buildCheckoutAuthUrl } from '@/lib/checkoutAuthGate';
+import CheckoutAuthModal from '@/components/checkout/CheckoutAuthModal';
+import { requiresCheckoutAuth } from '@/lib/checkoutAuthGate';
 import { shouldGuardCheckoutExit, classifyCheckoutAnchorClick } from '@/lib/checkoutLeaveGuard';
 import { CheckoutPageSkeleton } from '@/components/Skeletons';
 import ClampedText from '@/components/common/ClampedText';
@@ -260,18 +261,7 @@ function CheckoutContent() {
     }, [checkoutSubtotal, promoCode, availableCoupons]);
 
     useEffect(() => {
-        if (requiresCheckoutAuth({ authLoading, isAuthenticated: Boolean(user) })) {
-            allowLeaveRef.current = true;
-            navigatingAway.current = true;
-            shouldGuardRef.current = false;
-            hasGuardHistoryRef.current = false;
-            dismissAllOverlaysForNavigation();
-            router.replace(buildCheckoutAuthUrl('sign-in', modeParam));
-        }
-    }, [authLoading, user, modeParam, router]);
-
-    useEffect(() => {
-        if (!sessionHydrated || authLoading || !user || navigatingAway.current) return;
+        if (!sessionHydrated || authLoading || navigatingAway.current) return;
         if (checkoutMode === 'buy_now') {
             if (checkoutItems.length === 0) {
                 allowLeaveRef.current = true;
@@ -577,12 +567,6 @@ function CheckoutContent() {
 
     const handlePay = async () => {
         if (!user) {
-            allowLeaveRef.current = true;
-            navigatingAway.current = true;
-            shouldGuardRef.current = false;
-            hasGuardHistoryRef.current = false;
-            dismissAllOverlaysForNavigation();
-            router.replace(buildCheckoutAuthUrl('sign-in', modeParam));
             return;
         }
         if (!user && !agreedToTerms) {
@@ -740,12 +724,21 @@ function CheckoutContent() {
         }
     };
 
-    if (authLoading || !user || !isHydrated || !sessionHydrated) {
+    if (authLoading || !isHydrated || !sessionHydrated) {
         return <CheckoutPageSkeleton />;
     }
 
+    const isAuthModalOpen = requiresCheckoutAuth({
+        authLoading,
+        isAuthenticated: Boolean(user),
+    });
+
     return (
         <div className="co-root">
+            <div
+                className={isAuthModalOpen ? 'co-blur-shell co-blur-shell--active' : 'co-blur-shell'}
+                aria-hidden={isAuthModalOpen}
+            >
             {/* ── Header ── */}
             <div className="co-header">
                 <div className="co-header-inner">
@@ -1342,6 +1335,13 @@ function CheckoutContent() {
                     </div>
                 </motion.div>
             </div>
+            </div>
+
+            <CheckoutAuthModal
+                isOpen={isAuthModalOpen}
+                modeParam={modeParam}
+                returnHref={returnHref}
+            />
 
             {/* Unconfirmed Order Leave Confirmation Modal */}
             <CheckoutLeaveModal
@@ -1375,6 +1375,14 @@ function CheckoutContent() {
                     font-family: 'Inter', sans-serif;
                     overflow-x: hidden;
                     width: 100%;
+                }
+                .co-blur-shell {
+                    transition: filter 0.25s ease;
+                }
+                .co-blur-shell--active {
+                    filter: blur(6px);
+                    pointer-events: none;
+                    user-select: none;
                 }
                 @keyframes spin { to { transform: rotate(360deg); } }
                 .co-spinner { animation: spin 0.9s linear infinite; }
