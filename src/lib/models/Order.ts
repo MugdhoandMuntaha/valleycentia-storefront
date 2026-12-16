@@ -129,6 +129,8 @@ export interface IOrder extends Document {
     fraudScore?: number | null;
     fraudMeta?: Record<string, unknown> | null;
     courier?: ICourierDetails | null;
+    dispatchPoint?: string | null;
+    returnCharge?: number | null;
     scheduledFor?: Date | null;
     followUp?: IFollowUp | null;
 
@@ -261,6 +263,8 @@ const OrderSchema = new Schema<IOrder>(
             collectedAmount: { type: Number, default: null },
             courierCharge: { type: Number, default: null },
         },
+        dispatchPoint: { type: String, default: null },
+        returnCharge: { type: Number, default: null, min: 0 },
         scheduledFor: { type: Date, default: null },
         followUp: {
             scheduledAt: { type: Date, default: null },
